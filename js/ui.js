@@ -16,7 +16,29 @@ const UI = (() => {
     let onLabelsChange = null;
     let onMarkerListUpdate = null;
 
+    // Cookie helpers
+    const Cookie = {
+        set(key, value, days = 365) {
+            const d = new Date();
+            d.setTime(d.getTime() + days * 86400000);
+            document.cookie = `${key}=${encodeURIComponent(value)};expires=${d.toUTCString()};path=/;SameSite=Lax`;
+        },
+        get(key) {
+            const name = `${key}=`;
+            const decoded = document.cookie.split(';').map(c => c.trim());
+            for (const c of decoded) {
+                if (c.indexOf(name) === 0) {
+                    return decodeURIComponent(c.substring(name.length));
+                }
+            }
+            return null;
+        }
+    };
+
     function init() {
+        // Load saved settings
+        loadSettings();
+
         // Overlay toggle
         if (toggleBtn) {
             toggleBtn.addEventListener('click', toggleOverlay);
@@ -26,6 +48,7 @@ const UI = (() => {
         if (satelliteToggle) {
             satelliteToggle.addEventListener('change', (e) => {
                 if (onSatelliteChange) onSatelliteChange(e.target.checked);
+                Cookie.set('map_satellite', e.target.checked ? '1' : '0');
             });
         }
 
@@ -33,7 +56,35 @@ const UI = (() => {
         if (labelsToggle) {
             labelsToggle.addEventListener('change', (e) => {
                 if (onLabelsChange) onLabelsChange(e.target.checked);
+                Cookie.set('map_labels', e.target.checked ? '1' : '0');
             });
+        }
+
+        // Overlay visibility toggle
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                Cookie.set('map_overlay_visible', overlay.classList.contains('map-overlay--hidden') ? '0' : '1');
+            });
+        }
+    }
+
+    function loadSettings() {
+        // Load satellite setting
+        const satellite = Cookie.get('map_satellite');
+        if (satelliteToggle && satellite === '1') {
+            satelliteToggle.checked = true;
+        }
+
+        // Load labels setting
+        const labels = Cookie.get('map_labels');
+        if (labelsToggle && labels === '0') {
+            labelsToggle.checked = false;
+        }
+
+        // Load overlay visibility
+        const overlayVisible = Cookie.get('map_overlay_visible');
+        if (overlay && overlayVisible === '0') {
+            overlay.classList.add('map-overlay--hidden');
         }
     }
 

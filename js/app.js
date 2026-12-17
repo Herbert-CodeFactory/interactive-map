@@ -60,6 +60,11 @@
     function setupMapCallbacks(map) {
         MapManager.setMoveCallback((info) => {
             UI.updateMapInfo(info, info.zoom);
+            // Persist last map position
+            try {
+                document.cookie = `map_center=${info.lat.toFixed(4)},${info.lng.toFixed(4)};expires=${new Date(Date.now() + 365*86400000).toUTCString()};path=/;SameSite=Lax`;
+                document.cookie = `map_zoom=${info.zoom};expires=${new Date(Date.now() + 365*86400000).toUTCString()};path=/;SameSite=Lax`;
+            } catch (e) { /* cookie write failed, ignore */ }
         });
     }
 
@@ -118,6 +123,41 @@
         MarkerManager.setChangeCallback(() => {
             updateMarkerList();
         });
+
+        // Apply saved UI settings to the map
+        applySavedSettings();
+    }
+
+    /**
+     * Apply saved cookie settings to the map layers
+     */
+    function applySavedSettings() {
+        const satellite = document.getElementById('toggleSatellite');
+        const labels = document.getElementById('toggleLabels');
+
+        // Restore map position
+        try {
+            const centerCookie = document.cookie.split(';').map(c => c.trim()).find(c => c.indexOf('map_center=') === 0);
+            const zoomCookie = document.cookie.split(';').map(c => c.trim()).find(c => c.indexOf('map_zoom=') === 0);
+            if (centerCookie) {
+                const parts = centerCookie.substring('map_center='.length).split(',');
+                const lat = parseFloat(parts[0]);
+                const lng = parseFloat(parts[1]);
+                const zoom = zoomCookie ? parseInt(zoomCookie.substring('map_zoom='.length)) : null;
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    MapManager.setView(lat, lng, zoom || 3);
+                }
+            }
+        } catch (e) { /* ignore */ }
+
+        // Apply satellite view
+        if (satellite && satellite.checked) {
+            MapManager.toggleSatellite(true);
+            // Apply labels if also saved
+            if (labels && labels.checked) {
+                MapManager.toggleLabels(true);
+            }
+        }
     }
 
     /**

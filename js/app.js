@@ -5,6 +5,7 @@
 (() => {
     // Demo locations to preload
     const DEMO_LOCATIONS = [
+        { lat: 57.7089, lng: 11.9746, name: 'Göteborg' },
         { lat: 51.505, lng: -0.09, name: 'London' },
         { lat: 40.7128, lng: -74.006, name: 'New York' },
         { lat: 35.6762, lng: 139.6503, name: 'Tokyo' },
